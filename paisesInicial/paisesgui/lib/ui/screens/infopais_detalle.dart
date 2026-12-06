@@ -1,110 +1,64 @@
-
-
 import 'package:flutter/material.dart';
-import 'package:paisesgui/data/repositories/paises_repository_P4.dart';
+import 'package:paisesgui/data/repositories/paises_repository.dart';
 import 'package:paisesgui/domain/entities/pais.dart';
 import 'package:paisesgui/ui/widgets/my_weather_info.dart';
 
 class InfoPaisDetalle extends StatelessWidget {
   InfoPaisDetalle({
     super.key,
-  });
+    required this.nombrePais,
+    required String urlBase,
+  }) : _repository = PaisesRepository(urlBase);
 
-      // Referencia al repositorio, de donde obtendremos la lista de continentes
-  final PaisesRepository _repository = PaisesRepository();
+  final String nombrePais;
+  final PaisesRepository _repository;
 
   @override
   Widget build(BuildContext context) {
-    Pais pais = _repository.infoPais();
-
-    return Scaffold(
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.all(15.0),
-          child: Column(
-            children: [
-              const MyWeatherInfo(),
-              const SizedBox(height: 25),
-              
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                child: Column(
-                  children: [
-                    // Población
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Población:'
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '${pais.poblacion}'
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // Latitud
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Latitud:'
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '${pais.latitud}'
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // Longitud
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Longitud:'
-                          ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '${pais.longitud}'
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+    return FutureBuilder<Pais?>(
+        future: _repository.infoPais(nombrePais),
+        builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (snapshot.hasError || snapshot.data == null) {
+          return const Center(child: Text('Error al obtener la información del país'));
+        }
+        final pais = snapshot.data!;
+        return SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(15.0),
+            child: Column(
+              children: [
+                MyWeatherInfo(
+                  latitud: pais.latitud ?? 0,
+                  longitud: pais.longitud ?? 0,
                 ),
-              ),
-            ],
+                const SizedBox(height: 25),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: Column(
+                    children: [
+                      _fila('Población:', '${pais.poblacion}'),
+                      _fila('Latitud:', '${pais.latitud}'),
+                      _fila('Longitud:', '${pais.longitud}'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
-    
-    // TO-DO
-    // Añadir la información siguiente sobre el país:
-    // Población (num. de habitantes), latitud y longitud.
-    // Podéis combinar Column y Row para mostrar la información tabulada
-    /*return Row(
+  }
+
+  Widget _fila(String etiqueta, String valor) {
+    return Row(
       children: [
-        Column(
-          children: [
-            Text('Población: ${pais.poblacion}'),
-            Text('Latitud: ${pais.latitud}'),
-            Text('Longitud: ${pais.longitud}'),
-          ],
-        ),
+        Expanded(child: Text(etiqueta)),
+        Expanded(child: Text(valor)),
       ],
-    );*/
-
-
-    // Antes de la información, deberemos mostrar la información sobre el tiempo en el país,
-    // mediante el widtget personalizado MyWeatherInfo(), que se os proporciona ya implementado
-    //return const Placeholder();
+    );
   }
 }

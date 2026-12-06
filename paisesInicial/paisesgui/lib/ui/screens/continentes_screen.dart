@@ -1,53 +1,55 @@
 import 'package:flutter/material.dart';
-import 'package:paisesgui/data/repositories/paises_repository_P4.dart';
+import 'package:paisesgui/data/repositories/paises_repository.dart';
 import 'package:paisesgui/domain/entities/continente.dart';
 import 'package:paisesgui/ui/screens/paises_screen.dart';
 
-/* Pantalla ContinentesScreen: muestra cinco CircleAvatar con los distintos continentes */
-
 class ContinentesScreen extends StatelessWidget {
-  ContinentesScreen({super.key});
+  ContinentesScreen({super.key, required String urlBase})
+      : _repository = PaisesRepository(urlBase);
 
-  // Referencia al repositorio, de donde obtendremos la lista de continentes
-  final PaisesRepository _repository = PaisesRepository();
+  final PaisesRepository _repository;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Estructura de la pantalla Material Design
-      body: Center(
-        // Centramos el contenido
-        child: SingleChildScrollView(
-          // Contenedor con scroll por si nos salimos del espacio disponible
-          child: Column(
-            // Organizamos los continentes en forma de columna
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: // Obtendremos la lista de widgets con los continentes con la
-                // función privada _creaListaContinentes.
-                _creaListaContinentes(_repository.getContinentes()),
-          ),
-        ),
+      body: FutureBuilder<List<Continente>>(
+        future: _repository.getContinentes(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return const Center(child: Text('Error al obtener los continentes'));
+          }
+          final continentes = snapshot.data ?? [];
+          return Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: _creaListaContinentes(continentes, _repository.urlBase),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 }
 
-List<Widget> _creaListaContinentes(List<Continente> listaContinentes) {
-  // Devolveremos una lista de widgets
+List<Widget> _creaListaContinentes(
+  List<Continente> listaContinentes,
+  String urlBase,
+) {
   List<Widget> listaWidgets = [];
-
-  // Recorremos la lista de continentes
   for (Continente continente in listaContinentes) {
     listaWidgets.add(
-      // Y añadimos a la lista un widget personalizado de tipo ContinenteRoundButton
       ContinenteRoundButton(
         nombre: continente.nombre,
-        imagen: continente.imagen ?? "",
+        imagen: continente.imagen ?? '',
+        urlBase: urlBase,
       ),
     );
-    listaWidgets.add(
-      const SizedBox(height: 20),
-    ); // Añadimos un espacio después del widget con el continente
+    listaWidgets.add(const SizedBox(height: 20));
   }
   return listaWidgets;
 }
@@ -56,21 +58,25 @@ class ContinenteRoundButton extends StatelessWidget {
   const ContinenteRoundButton({
     required this.imagen,
     required this.nombre,
+    required this.urlBase,
     super.key,
   });
 
   final String imagen;
   final String nombre;
+  final String urlBase;
 
   @override
   Widget build(BuildContext context) {
-    // TO-DO
     return ElevatedButton(
       onPressed: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => PaisesScreen(),
+            builder: (context) => PaisesScreen(
+              nombreContinente: nombre,
+              urlBase: urlBase,
+            ),
           ),
         );
       },
@@ -83,13 +89,5 @@ class ContinenteRoundButton extends StatelessWidget {
         ),
       ),
     );
-
-    // devolveremos un widget de tipo CircleAvatar con las siguientes propiedades
-    // radius: 110
-    // imagen de fondo: la imagen que nos han proporcionado. Esta imagen se obtendrá de Internet
-    // Este widget contendrá como hijo un widget de tipo Text, con el nombre del continente
-    // Para darle estilo al texto, puedes utilizar: style: Theme.of(context).textTheme.displayMedium,
-    // (en el Main, hemos definido ya un estilo personalizado para la aplicación, por tanto, de aquí hacemos
-    // referencia a ese tema)
   }
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:paisesgui/ui/screens/login_screen.dart';
 import 'package:paisesgui/ui/screens/continentes_screen.dart';
 import 'package:paisesgui/themes/tema_paises.dart';
+import 'package:paisesgui/config/config.dart';
 
 void main() => runApp(const MyApp());
 
@@ -15,7 +15,7 @@ class MyApp extends StatelessWidget {
       title: 'Material App',
       theme: temaPaises,
       home: Scaffold(
-        body: ContinentesScreen(),
+        body: ContinentesScreen(urlBase: urlBase),
       ),
     );
   }
